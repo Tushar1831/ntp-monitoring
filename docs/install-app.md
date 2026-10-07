@@ -17,6 +17,24 @@ your IT team; the repository ZIP is source code, not the installer.
 
 Reopen the application from the Start menu to change settings or view status.
 
+## Logging and clock correction
+
+History files are created daily at local midnight while monitoring runs, named
+`YYYY-MM-DD_MachineName.xml` (for example `2026-10-07_OFFICE-PC.xml`). The service
+checks for midnight every second, independently of the NTP polling interval.
+Old files are retained without archiving. After shutdown or sleep, today's file
+is created when monitoring resumes. Local calendar days can be 23 or 25 hours
+at daylight-saving transitions. The configured history entry limit still applies
+within each daily file; leave it blank for unlimited entries.
+
+New XML timestamps use local machine time with an explicit UTC offset. The
+separate `MachineName_ntpstatus.xml` file always contains the latest status.
+
+Clock correction is disabled by default. If enabled, **Maximum automatic
+correction (seconds)** defaults to five seconds in either direction. Larger
+offsets are recorded but correction is blocked and shown as a failure with an
+explanation. Review the clock and time source before raising the limit.
+
 ## Linux desktop
 
 1. Obtain the DEB for Ubuntu 22.04+ or RPM for RHEL-compatible 9, both x86-64.

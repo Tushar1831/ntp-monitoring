@@ -103,3 +103,14 @@ unexpected permission entries. Run it only in an elevated Windows session.
 The 86 Python unit tests passed locally after this change. The native Windows
 permission test and rebuilt installer still require a successful Windows Actions
 run; they cannot be verified on the macOS development host.
+
+## Customer feedback and scope of evidence
+
+The project owner subsequently reported successful installation on Windows and
+that the customer was happy with the build. This is user-reported acceptance;
+the exact build identifier and detailed test results were not supplied. Earlier
+entries above record the checks available at their respective dates, not the
+current unit-test count. See [testing](testing.md) for the current suite.
+
+Do not interpret customer acceptance as independent verification of every
+supported OS, real clock-correction accuracy, or midnight service behaviour.

@@ -9,15 +9,15 @@ in the supplied reference. The background service continues when the window clos
   and error text. A source not queried this cycle is shown as **Not used**.
 - Recent activity from the current XML history file (latest 30 events).
 - XML locations, rotation, retention, and operational-log instructions.
-- Settings for both servers, interval, timeout, correction threshold, clock
+- Settings for both servers, interval, timeout, minimum correction threshold, maximum correction limit, clock
   adjustment, log directory, retention cap, and host override. Daily rotation at
   local midnight is automatic; history uses `YYYY-MM-DD_<host>.xml`.
 - Start, Stop, and Check now controls for the installed service.
 
 **Check now restarts the service** to trigger its initial cycle, using its configured
 clock-adjustment policy. It asks before doing so. It does not start a competing
-monitor process. Saving settings validates them before replacement; the user can
-start the service to apply the change. Invalid edits leave the original
+monitor process. For the installed application, **Save and start** validates and saves settings,
+enables startup at boot, and restarts the service to apply the change. Invalid edits leave the original
 configuration untouched.
 
 The window reads real status and history XML. It does not invent healthy results:
@@ -25,7 +25,7 @@ missing/malformed output is unavailable, old output is marked stale, skipped
 correction is distinguished from successful adjustment, and service state is
 queried separately. Next-attempt timing is an estimate from the latest report,
 not a service scheduler guarantee. Last correction is limited to the current
-retained history file (today's file for daily rotation). NTS and time-server
+retained history file (today's daily file). NTS and time-server
 hosting are explicitly shown as unavailable/out of scope.
 
 ## Preview

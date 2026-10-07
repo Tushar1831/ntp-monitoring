@@ -50,7 +50,8 @@ releases. It does not authenticate a responding time server.
 
 ## Verification of this change
 
-All 96 unit tests passed on the development host. The first-run desktop smoke
+At the time these safeguards were introduced, all 96 unit tests passed on the
+development host; see [testing](testing.md) for the current suite. The first-run desktop smoke
 test passed on Ubuntu 22.04 with a virtual display, including saving a customised
 maximum correction, cancelling setup, and repairing invalid configuration.
 Service startup in that GUI test is mocked. Windows installer rebuilds and real

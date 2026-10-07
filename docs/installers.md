@@ -75,8 +75,8 @@ restarts after 10/30/60 seconds. Configuration and logs live under
 `%ProgramData%\NTPClientMonitor`; local data access is limited to administrators
 and SYSTEM. Edit `config.json` and restart the service to apply changes.
 
-Ubuntu: `sudo apt install --no-install-recommends ./ntp-monitor_1.0.0_amd64.deb`.
-RHEL-compatible 9: `sudo dnf install ./ntp-monitor-1.0.0-1.x86_64.rpm`.
+Ubuntu: `sudo apt install --no-install-recommends ./ntp-monitor_1.1.0_amd64.deb`.
+RHEL-compatible 9: `sudo dnf install ./ntp-monitor-1.1.0-1.x86_64.rpm`.
 The Linux packages install `/opt/ntp-monitor`, preserve editable configuration at
 `/etc/ntp-monitor/config.json`, and write logs under `/var/log/ntp-monitor`.
 They enable/start `ntp-monitor.service` only for completed, valid configuration; a container
@@ -119,11 +119,11 @@ Run only on disposable test machines. Scripts intentionally install, terminate,
 reinstall and uninstall the service, using loopback and monitoring-only mode:
 
 ```powershell
-scripts\verify_windows.ps1 -Installer C:\downloads\ntp-monitor-1.0.0-windows-x64-setup.exe
+scripts\verify_windows.ps1 -Installer C:\downloads\ntp-monitor-1.1.0-windows-x64-setup.exe
 ```
 
 ```sh
-sudo bash scripts/verify_linux_service.sh ./ntp-monitor_1.0.0_amd64.deb
+sudo bash scripts/verify_linux_service.sh ./ntp-monitor_1.1.0_amd64.deb
 # or the RPM path on a RHEL-compatible VM
 ```
 

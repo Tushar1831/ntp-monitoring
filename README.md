@@ -7,12 +7,12 @@ No terminal, Python, or build tools are needed by end users.
 
 
 
-A lightweight, **dependency-free** (Python 3.7+ standard library only) NTP
-client/monitor for **Windows and Linux**. It behaves like a PRTG NTP sensor:
+A lightweight NTP client/monitor with a Python standard-library monitoring core
+and bundled standalone installers for **Windows and Linux**. It behaves like a PRTG NTP sensor:
 
 - Polls a **primary** NTP server every N seconds (default 300 = 5 minutes),
   falling back to a **secondary** server if the primary doesn't answer.
-- Computes the **precise time offset** and **round-trip delay** between the
+- Estimates the **time offset** and **round-trip delay** between the
   local machine and the NTP server on every cycle (standard SNTP algorithm,
   RFC 4330/5905).
 - Optionally **disciplines the local system clock** (Windows: `SetSystemTime`;
@@ -256,7 +256,7 @@ XML time checks and failed attempts include these additional fields:
 |---|---|
 | `OffsetMilliseconds` | Measured offset, when usable time was obtained |
 | `SyncStatus` | `applied`, `skipped`, or `failed` |
-| `SyncReason` | `clock_set`, `disabled`, `below_threshold`, `invalid_response`, `query_failed`, `no_usable_server`, or `clock_set_failed` |
+| `SyncReason` | `clock_set`, `disabled`, `below_threshold`, `invalid_response`, `query_failed`, `no_usable_server`, `clock_set_failed`, `correction_limit_exceeded`, or `local_clock_changed` |
 | `AppliedCorrectionMilliseconds` | Signed requested correction when the OS setter succeeded; zero when skipped or failed |
 | `ClockSynced` | True only when the OS clock-setting call succeeded |
 | `Message` | Response rejection or clock-setting error details, when applicable |
