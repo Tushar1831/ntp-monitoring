@@ -42,7 +42,7 @@ class MonitorTests(unittest.TestCase):
     def snapshot(self):
         return ET.parse(self.monitor.xml_logger.current_status_path()).getroot()
 
-    def test_snapshot_has_required_fields_and_utc_time(self):
+    def test_snapshot_has_required_fields_and_zoned_time(self):
         self.monitor.check_once()
         root = self.snapshot()
         self.assertEqual(root.tag, 'NTPClientStatus')
@@ -54,7 +54,7 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(root.findtext('ActiveNTPServer'), 'primary.test')
         self.assertEqual(root.findtext('AppliedCorrectionMilliseconds'), '0.000')
         self.assertEqual(root.findtext('MeasuredOffsetMilliseconds'), '1250.000')
-        self.assertEqual(datetime.fromisoformat(root.findtext('CurrentSystemTime')).utcoffset().total_seconds(), 0)
+        self.assertIsNotNone(datetime.fromisoformat(root.findtext('CurrentSystemTime')).utcoffset())
 
     def test_fallback_snapshot_distinguishes_configured_and_active_servers(self):
         self.query.side_effect = [NtpQueryError('timeout'), self.result]

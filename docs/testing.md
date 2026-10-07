@@ -15,10 +15,15 @@ Monitor tests exercise real XML output together with fallback and sync decisions
 
 ## Current baseline
 
-All 96 tests pass with no expected failures. Previously recorded configuration,
+All 103 tests pass with no expected failures. Previously recorded configuration,
 response validation, synchronization, retention, recovery, and Windows startup
 regressions are now ordinary passing tests. This is a unit-test baseline, not
 Windows/Linux deployment acceptance.
+
+Daily-log tests cover midnight file creation without an NTP poll, retention of
+the previous day's file, repeated daylight-saving hours, local UTC offsets,
+timezone-independent status age, retry after a storage error, and worker shutdown.
+Native installed-service midnight acceptance remains a deployment check.
 
 Pilot regression coverage includes forward/backward local clock steps during a
 query, clock changes before correction, impossible server processing durations,

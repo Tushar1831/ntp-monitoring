@@ -7,7 +7,7 @@ import re
 
 
 DEFAULTS = {
-    'setup_complete': True, 'secondary_server': None, 'timeout_seconds': 5, 'log_rotation': 'none',
+    'setup_complete': True, 'secondary_server': None, 'timeout_seconds': 5, 'log_rotation': 'daily',
     'max_log_entries_per_file': 20000, 'sync_system_clock': False,
     'resync_threshold_seconds': 0.5, 'workstation_name': None,
     'max_clock_correction_seconds': 5,
@@ -93,6 +93,7 @@ def load_config(path):
         _number('max_log_entries_per_file', config['max_log_entries_per_file'], 1, integer=True)
     if config['log_rotation'] not in ('none', 'daily'):
         raise ValueError('log_rotation: expected none or daily')
+    config['log_rotation'] = 'daily'  # Upgrade legacy installations without editing their files.
     name = config['workstation_name']
     if name is not None and (not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,199}', name)):
         raise ValueError('workstation_name: expected a safe filename component (letters, digits, dot, underscore, hyphen)')

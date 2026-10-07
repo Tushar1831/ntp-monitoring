@@ -10,7 +10,8 @@ in the supplied reference. The background service continues when the window clos
 - Recent activity from the current XML history file (latest 30 events).
 - XML locations, rotation, retention, and operational-log instructions.
 - Settings for both servers, interval, timeout, correction threshold, clock
-  adjustment, log directory, rotation, retention cap, and host override.
+  adjustment, log directory, retention cap, and host override. Daily rotation at
+  local midnight is automatic; history uses `YYYY-MM-DD_<host>.xml`.
 - Start, Stop, and Check now controls for the installed service.
 
 **Check now restarts the service** to trigger its initial cycle, using its configured

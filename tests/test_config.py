@@ -21,6 +21,10 @@ class ConfigTests(unittest.TestCase):
     def test_relative_logs_resolve_from_config_directory(self):
         self.assertEqual(self.load()['log_directory'], str(self.path.parent / 'logs'))
 
+    def test_legacy_rotation_upgrades_to_daily(self):
+        self.config['log_rotation'] = 'none'
+        self.assertEqual(self.load()['log_rotation'], 'daily')
+
     def test_absolute_log_path_preserved(self):
         self.config['log_directory'] = str(self.path.parent / 'absolute')
         self.assertEqual(self.load()['log_directory'], self.config['log_directory'])

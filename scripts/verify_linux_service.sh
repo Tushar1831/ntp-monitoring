@@ -43,5 +43,5 @@ case "$package" in
     *.rpm) rpm -e ntp-monitor ;;
 esac
 test ! -e /opt/ntp-monitor/ntp-monitor
-test -f /var/log/ntp-monitor/package-test_ntplog.xml
+test -n "$(find /var/log/ntp-monitor -name '*_package-test.xml' -print -quit)"
 echo 'Install, startup, crash recovery, reinstall preservation and uninstall verified'

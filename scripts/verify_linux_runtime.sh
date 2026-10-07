@@ -14,5 +14,5 @@ EOF
 /opt/ntp-monitor/ntp-monitor --config "$task_tmp/config.json" --once
 test -f "$task_tmp/logs/package-test_ntpstatus.xml"
 grep -q 'no_usable_server' "$task_tmp/logs/package-test_ntpstatus.xml"
-grep -q 'AllServersUnreachable' "$task_tmp/logs/package-test_ntplog.xml"
+grep -q 'AllServersUnreachable' "$task_tmp"/logs/*_package-test.xml
 echo 'Bundled runtime and XML verified without system Python'

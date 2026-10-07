@@ -17,7 +17,7 @@ client/monitor for **Windows and Linux**. It behaves like a PRTG NTP sensor:
   RFC 4330/5905).
 - Optionally **disciplines the local system clock** (Windows: `SetSystemTime`;
   Linux: `clock_settime`) — requires Administrator/root.
-- Writes an **XML log** per workstation, named `<workstationname>_ntplog.xml`,
+- Writes a **daily XML log** per workstation, named `YYYY-MM-DD_<workstationname>.xml`,
   to a local folder or a network/UNC path.
 - Logs **connection loss** (`ConnectionLost`) for each server that fails, and
   a `ConnectionRestored` entry when connectivity returns. If both servers
@@ -86,7 +86,7 @@ ntp_monitor/
 | `check_interval_seconds` | Legacy alternative: whole seconds, 60–900; do not specify both interval keys |
 | `timeout_seconds` | Positive finite timeout per server, no greater than the interval (default `5`) |
 | `log_directory` | Local path or network/UNC path (e.g. `\\\\fileserver\\logs`) for XML logs |
-| `log_rotation` | `"none"` (one growing file) or `"daily"` (`_YYYYMMDD` suffix) |
+| `log_rotation` | Always daily at local midnight; legacy `"none"` is accepted and upgraded to daily |
 | `max_log_entries_per_file` | Positive integer cap (default `20000`); `null` disables trimming |
 | `sync_system_clock` | `true` to actually set the local clock; `false` to just monitor/log |
 | `resync_threshold_seconds` | Nonnegative finite threshold (default `0.5`); `null` disables the threshold |
@@ -109,9 +109,20 @@ only letters, digits, dots, underscores, or hyphens (maximum 200 characters).
 Restart the service after editing configuration; reinstalling is unnecessary.
 Existing configs using `check_interval_seconds` remain supported within 60–900.
 
-The XML file is always named `<workstation_name>_ntplog.xml` (or
-`<workstation_name>_ntplog_YYYYMMDD.xml` with daily rotation), matching the
-requested `workstationname_ntplog` naming convention.
+History files are named `YYYY-MM-DD_<workstation_name>.xml`, for example
+`2026-10-07_OFFICE-PC.xml`. While the service is running, it checks for a new local
+date every second and creates that day's file independently of NTP polling.
+Each file covers local midnight to the next midnight; daylight-saving changes
+can make a calendar day 23 or 25 hours. After shutdown/sleep, today's file is
+created when monitoring resumes; files for missed days are not fabricated.
+Old files are retained without automatic archiving or deletion. Existing files
+from older naming conventions are left untouched. The configured entry cap still
+applies within each file; use `null` for unlimited entries.
+
+New XML timestamps use the machine's local time with an explicit UTC offset,
+such as `2026-10-07T10:00:00.000+02:00`. Previously they were written in UTC.
+Consumers should parse the offset rather than treating the value as a naive time.
+This changes log presentation, not the machine's clock or NTP offset calculation.
 
 ## Running
 
@@ -219,7 +230,7 @@ for `clock_settime`.
 
 Run `python3 -B -m unittest discover -s tests -v` from the project root
 (use `python` on Windows). Tests require only the standard library and do not
-change the system clock or contact external servers. All 96 tests pass. See
+change the system clock or contact external servers. See
 [testing documentation](docs/testing.md) for coverage, a strict
 failure-reporting command, and remaining platform acceptance tests.
 

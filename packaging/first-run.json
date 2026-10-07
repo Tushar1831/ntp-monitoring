@@ -4,7 +4,7 @@
   "check_interval_minutes": 5,
   "timeout_seconds": 5,
   "log_directory": "./logs",
-  "log_rotation": "none",
+  "log_rotation": "daily",
   "max_log_entries_per_file": 20000,
   "sync_system_clock": false,
   "resync_threshold_seconds": 0.5,

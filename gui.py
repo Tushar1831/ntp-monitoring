@@ -48,7 +48,7 @@ class MonitorWindow:
         facts = ttk.Frame(frame)
         facts.pack(fill='x')
         for row, (key, label) in enumerate([('time', 'System time'), ('host', 'Endpoint'),
-                ('attempt', 'Last attempt (UTC)'), ('sync', 'Last applied correction'), ('next', 'Next attempt'),
+                ('attempt', 'Last attempt (local time)'), ('sync', 'Last applied correction'), ('next', 'Next attempt'),
                 ('service', 'Background service'), ('mode', 'Operating mode')]):
             ttk.Label(facts, text=label + ':', width=24).grid(row=row, column=0, sticky='w', pady=2)
             value = tk.StringVar(value='—')
@@ -63,7 +63,7 @@ class MonitorWindow:
         self.servers = self.table(servers, ('Role', 'Server', 'Status', 'Offset (ms)', 'Last error'), (80, 210, 120, 110, 270))
         history = ttk.Frame(tabs, padding=8)
         tabs.add(history, text='Recent activity')
-        self.history = self.table(history, ('Time (UTC)', 'Event', 'Status', 'Details'), (200, 160, 90, 330))
+        self.history = self.table(history, ('Time (local time)', 'Event', 'Status', 'Details'), (200, 160, 90, 330))
         output = ttk.Frame(tabs, padding=12)
         tabs.add(output, text='XML & diagnostics')
         self.output = tk.StringVar(value='')
@@ -171,7 +171,7 @@ class MonitorWindow:
                 text = 'SERVICE NOT RUNNING — ' + text
             self.banner.set(text)
         self.output.set('Configuration: ' + str(self.path) + '\n\nXML directory: ' + self.config['log_directory'] +
-                        '\nCurrent status: <host>_ntpstatus.xml\nHistory: <host>_ntplog[date].xml' +
+                        '\nCurrent status: <host>_ntpstatus.xml\nHistory: YYYY-MM-DD_<host>.xml' +
                         '\nRotation: ' + self.config['log_rotation'] + '\nEntry limit: ' + str(self.config['max_log_entries_per_file']) +
                         '\n\nOperational logs: Windows service_debug.log in the log directory; Linux journalctl -u ntp-monitor.')
 
@@ -223,7 +223,7 @@ class MonitorWindow:
                   ('check_interval_minutes', 'Interval (1–15 minutes)'), ('timeout_seconds', 'Timeout (seconds)'),
                   ('resync_threshold_seconds', 'Correction threshold (seconds; blank = none)'),
                   ('max_clock_correction_seconds', 'Maximum automatic correction (seconds)'),
-                  ('log_directory', 'XML / log directory'), ('log_rotation', 'Rotation (none / daily)'),
+                  ('log_directory', 'XML / log directory'),
                   ('max_log_entries_per_file', 'History entry limit (blank = unlimited)'),
                   ('workstation_name', 'Host override (blank = automatic)')]
         variables = {}
@@ -263,6 +263,7 @@ class MonitorWindow:
                     elif key in ('secondary_server', 'workstation_name') and not value:
                         value = None
                     values[key] = value
+                values['log_rotation'] = 'daily'
                 values['sync_system_clock'] = sync.get()
                 values['setup_complete'] = True
                 save_config(self.path, values)

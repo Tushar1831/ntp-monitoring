@@ -7,8 +7,10 @@ snapshot/history ambiguity by providing both; stakeholder sign-off is still need
 - `<workstation>_ntpstatus.xml`: one current-cycle snapshot, replaced after every
   completed cycle, including fallback, monitoring-only operation, clock-setting
   failure, and total outage. It does not rotate or accumulate history.
-- `<workstation>_ntplog.xml`: existing event history, with existing daily rotation
-  and entry retention options. Existing field names and root remain unchanged.
+- `YYYY-MM-DD_<workstation>.xml`: daily event history, covering one local calendar
+  day. The service creates the new file at midnight (checked every second), even
+  between NTP polls. Old files are retained without archiving. The entry cap still
+  applies within each file. Existing field names and root remain unchanged.
 
 The versioned snapshot schema is [ntp-status-v1.xsd](../schemas/ntp-status-v1.xsd).
 Consumers should check `schemaVersion`, `status`, `SyncStatus`, and freshness of
@@ -21,7 +23,7 @@ Unavailable values use empty elements, never a fabricated IP or zero offset.
 | FR-22a host | `WorkstationName`: configured override or detected hostname |
 | FR-22b endpoint IP | `IPAddress`: local IPv4 address selected for the successful NTP socket, not the server IP |
 | FR-22c time source | `PrimaryNTPServer`: configured primary; `ActiveNTPServer` and `ActiveServerRole`: source used this cycle |
-| FR-22d system time | `CurrentSystemTime`: UTC ISO 8601 timestamp at snapshot construction, after any attempted adjustment |
+| FR-22d system time | `CurrentSystemTime`: local ISO 8601 timestamp with UTC offset at snapshot construction, after any attempted adjustment |
 | FR-22e correction | `AppliedCorrectionMilliseconds`: signed correction accepted by the OS this cycle, zero when skipped/failed |
 
 `MeasuredOffsetMilliseconds` is separate from correction applied. `SyncStatus`
@@ -48,3 +50,15 @@ error or unexpected exception can prevent snapshot publication; the old snapshot
 remains, so consumers must detect stale timestamps. History is written first.
 Snapshots and event logs are not tamper-evident. Daily rotation applies only to
 history. Neither format implements centralized collection or retention by age.
+
+History `Entry/@timestamp` also uses local time with an explicit UTC offset.
+The filename date and entry timestamp come from the same captured instant so
+an entry cannot be assigned to yesterday simply by crossing midnight during a
+write. Repeated daylight-saving hours are distinguished by their offsets.
+Older UTC timestamps remain valid and are not rewritten. The XSD `xs:dateTime`
+already supports offsets, so the schema remains version 1.0.
+
+An existing `log_rotation: none` configuration now uses daily files automatically.
+Legacy log files are preserved but the desktop reads today's new filename.
+If the machine is off or suspended at midnight, creation occurs on resume/start;
+no empty files are backfilled for days when monitoring was not running.

@@ -54,5 +54,5 @@ $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPP
 if ($process.ExitCode -ne 0) { throw 'Uninstall failed' }
 if (Get-Service NTPClientMonitor -ErrorAction SilentlyContinue) { throw 'Service registration survived uninstall' }
 if (-not (Test-Path "$data\config.json")) { throw 'Uninstall deleted configuration' }
-if (-not (Test-Path "$data\logs\package-test_ntplog.xml")) { throw 'Uninstall deleted logs' }
+if (-not (Test-Path "$data\logs\*_package-test.xml")) { throw 'Uninstall deleted logs' }
 Write-Output 'Install, startup, crash recovery, reinstall preservation and uninstall verified'

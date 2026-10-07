@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
 
 from .config import load_config
+from .xml_logger import history_filename
 
 
 def service_command(action, system=None):
@@ -95,8 +96,7 @@ def read_status(config, now=None):
 
 def read_history(config):
     host = config.get('workstation_name') or socket.gethostname()
-    suffix = '_' + datetime.now().strftime('%Y%m%d') if config['log_rotation'] == 'daily' else ''
-    path = Path(config['log_directory']) / (host + '_ntplog' + suffix + '.xml')
+    path = Path(config['log_directory']) / history_filename(host)
     root = _read_xml(path)
     entries = root.findall('Entry')
     last_sync = next((e for e in reversed(entries) if e.findtext('SyncStatus') == 'applied'), None)

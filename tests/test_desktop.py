@@ -49,6 +49,14 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(later['stale'])
         self.assertEqual(later['next_seconds'], 0)
 
+    def test_local_offset_snapshot_age_is_not_shifted_by_timezone(self):
+        local = datetime(2026, 10, 7, 10, tzinfo=timezone(timedelta(hours=2)))
+        with patch('ntp_client.xml_logger.local_now', return_value=local):
+            self.snapshot()
+        current = read_status(self.config, datetime(2026, 10, 7, 8, tzinfo=timezone.utc))
+        self.assertEqual(current['age'], 0)
+        self.assertFalse(current['stale'])
+
     def test_corrupt_xml_reported_as_unavailable(self):
         Path(self.logger.current_status_path()).write_text('<broken')
         with self.assertRaisesRegex(ValueError, 'Unreadable XML'):

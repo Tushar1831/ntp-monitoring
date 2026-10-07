@@ -1,10 +1,7 @@
 """
 XML log writer.
 
-Writes one XML file per workstation (and optionally per day) named:
-    <workstationname>_ntplog.xml
-or, with daily rotation enabled:
-    <workstationname>_ntplog_YYYYMMDD.xml
+Writes daily local-calendar history files named YYYY-MM-DD_<workstation>.xml.
 
 Each call to log_entry() appends a single <Entry> element to the
 document and rewrites the file atomically (write to a temp file,
@@ -13,28 +10,66 @@ then os.replace) so a log viewer or another process reading the file
 """
 
 import os
+import logging
+from contextlib import contextmanager
 import platform
 import socket
 import threading
-from datetime import datetime, timezone
+from datetime import datetime
 from xml.dom import minidom
 from xml.etree import ElementTree as ET
 
 
+def local_now():
+    return datetime.now().astimezone()
+
+
+def history_filename(workstation_name, when=None):
+    when = when if when is not None else local_now()
+    return f'{when:%Y-%m-%d}_{workstation_name}.xml'
+
+
 class XmlLogger:
-    def __init__(self, log_directory, workstation_name=None, rotation="none", max_entries=None):
+    def __init__(self, log_directory, workstation_name=None, rotation="daily", max_entries=None):
         self.log_directory = log_directory
         self.workstation_name = workstation_name or socket.gethostname()
-        self.rotation = rotation  # "none" | "daily"
+        self.rotation = 'daily'  # Legacy "none" now uses daily files too.
         self.max_entries = max_entries
         self._lock = threading.Lock()
         os.makedirs(self.log_directory, exist_ok=True)
 
-    def current_log_path(self):
-        base = f"{self.workstation_name}_ntplog"
-        if self.rotation == "daily":
-            base += "_" + datetime.now().strftime("%Y%m%d")
-        return os.path.join(self.log_directory, base + ".xml")
+    def current_log_path(self, when=None):
+        return os.path.join(self.log_directory, history_filename(self.workstation_name, when))
+
+    def ensure_daily_file(self):
+        with self._lock:
+            path = self.current_log_path()
+            if not os.path.exists(path):
+                self._write_atomic(self._load_or_create_root(path), path)
+            return path
+
+    def _rotation_loop(self, stop):
+        # Recheck local date independently of network polls and clock steps.
+        # Event.wait also lets shutdown interrupt the wait immediately.
+        while not stop.is_set():
+            try:
+                self.ensure_daily_file()
+            except OSError:
+                logging.getLogger('ntp_monitor').exception('Could not create daily log; retrying')
+            if stop.wait(1):
+                break
+
+    @contextmanager
+    def daily_files(self):
+        stop = threading.Event()
+        worker = threading.Thread(target=self._rotation_loop, args=(stop,), daemon=True,
+                                  name='daily-log-rotation')
+        worker.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            worker.join(timeout=2)
 
     def current_status_path(self):
         return os.path.join(self.log_directory, self.workstation_name + '_ntpstatus.xml')
@@ -52,7 +87,7 @@ class XmlLogger:
                 'SecondaryNTPServer': secondary_server,
                 'ActiveNTPServer': server,
                 'ActiveServerRole': server_role,
-                'CurrentSystemTime': datetime.now(timezone.utc).isoformat(timespec='milliseconds'),
+                'CurrentSystemTime': local_now().isoformat(timespec='milliseconds'),
                 'MeasuredOffsetMilliseconds': None if offset_ms is None else f'{offset_ms:.3f}',
                 'AppliedCorrectionMilliseconds': f"{sync['applied_ms']:.3f}",
                 'SyncStatus': sync['status'],
@@ -102,11 +137,12 @@ class XmlLogger:
         status:     "success" | "failure" | "critical"
         """
         with self._lock:
-            path = self.current_log_path()
+            now = local_now()
+            path = self.current_log_path(now)
             root = self._load_or_create_root(path)
 
             entry = ET.SubElement(root, "Entry")
-            entry.set("timestamp", datetime.now(timezone.utc).isoformat(timespec="milliseconds"))
+            entry.set("timestamp", now.isoformat(timespec="milliseconds"))
             entry.set("event", event_type)
             entry.set("status", status)
 

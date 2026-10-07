@@ -179,11 +179,12 @@ class NtpMonitor:
             self.config.get("primary_server"), self.config.get("secondary_server"),
             self.config.get("log_directory"),
         )
-        while True:
-            cycle_start = time.monotonic()
-            try:
-                self.check_once()
-            except Exception:
-                logger.exception("Unexpected error during monitor cycle")
-            elapsed = time.monotonic() - cycle_start
-            time.sleep(max(0.0, interval - elapsed))
+        with self.xml_logger.daily_files():
+            while True:
+                cycle_start = time.monotonic()
+                try:
+                    self.check_once()
+                except Exception:
+                    logger.exception("Unexpected error during monitor cycle")
+                elapsed = time.monotonic() - cycle_start
+                time.sleep(max(0.0, interval - elapsed))

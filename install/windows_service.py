@@ -78,17 +78,18 @@ class NtpMonitorService(win32serviceutil.ServiceFramework):
         )
         interval = config.get("check_interval_seconds", 300)
 
-        while self.running:
-            start = time.monotonic()
-            try:
-                monitor.check_once()
-            except Exception:
-                logging.exception("Error during monitor cycle")
-            elapsed = time.monotonic() - start
-            wait_ms = max(0, int((interval - elapsed) * 1000))
-            rc = win32event.WaitForSingleObject(self.stop_event, wait_ms)
-            if rc == win32event.WAIT_OBJECT_0:
-                break
+        with monitor.xml_logger.daily_files():
+            while self.running:
+                start = time.monotonic()
+                try:
+                    monitor.check_once()
+                except Exception:
+                    logging.exception("Error during monitor cycle")
+                elapsed = time.monotonic() - start
+                wait_ms = max(0, int((interval - elapsed) * 1000))
+                rc = win32event.WaitForSingleObject(self.stop_event, wait_ms)
+                if rc == win32event.WAIT_OBJECT_0:
+                    break
 
 
 if __name__ == "__main__":
