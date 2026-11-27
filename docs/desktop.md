@@ -9,6 +9,8 @@ in the supplied reference. The background service continues when the window clos
   and error text. A source not queried this cycle is shown as **Not used**.
 - Recent activity from the current XML history file (latest 30 events).
 - XML locations, rotation, retention, and operational-log instructions.
+  Operational logs use `NTP_<Hostname>_YYYYMMDD.log` and roll at 00:01 local time;
+  existing XML history continues to roll at midnight.
 - Settings for both servers, interval, timeout, minimum correction threshold, maximum correction limit, clock
   adjustment, log directory, retention cap, and host override. Daily rotation at
   local midnight is automatic; history uses `YYYY-MM-DD_<host>.xml`.

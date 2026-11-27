@@ -172,6 +172,7 @@ class MonitorWindow:
             self.banner.set(text)
         self.output.set('Configuration: ' + str(self.path) + '\n\nXML directory: ' + self.config['log_directory'] +
                         '\nCurrent status: <host>_ntpstatus.xml\nHistory: YYYY-MM-DD_<host>.xml' +
+                        '\nDaily operational log: NTP_<Hostname>_YYYYMMDD.log (rollover 00:01 local)' +
                         '\nLocal HTTPS: https://localhost/ntpstatus.xml' +
                         (' (enabled)' if self.config['status_https_enabled'] else ' (disabled)') +
                         '\nCertificate: ' + str(Path(self.config['status_directory']) / 'localhost.crt') +

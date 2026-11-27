@@ -43,6 +43,15 @@ certificate is explicitly trusted; the app does not change system trust stores.
 See [HTTPS status and certificate setup](docs/https-status.md) for the exact XML,
 freshness rules, certificate locations, and port-conflict troubleshooting.
 
+## Daily operational log
+
+The service also writes `NTP_<Hostname>_YYYYMMDD.log`, rolling automatically at
+**00:01 local time**, independently of NTP polls. It records synchronization
+checks, time adjustments, failures/errors and XML generation success/failure.
+Old logs are retained. Records are UTF-8 JSON Lines with local timestamps and
+UTC offsets. See [daily operational logging](docs/daily-operational-log.md).
+Existing midnight-based XML history remains available for the desktop.
+
 ## Standalone installers and platform targets
 
 Installer build scripts bundle Python and dependencies and register background

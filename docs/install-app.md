@@ -31,6 +31,11 @@ certificate trust, and stale/failure behaviour.
 
 ## Logging and clock correction
 
+Daily operational logs use `NTP_<Hostname>_YYYYMMDD.log` and roll at **00:01 local
+time**. They include NTP checks, adjustments, errors and XML generation outcomes.
+Entries in the first minute after midnight go to the previous day's operational
+log. Old files are retained without archiving. See [daily log details](daily-operational-log.md).
+
 History files are created daily at local midnight while monitoring runs, named
 `YYYY-MM-DD_MachineName.xml` (for example `2026-10-07_OFFICE-PC.xml`). The service
 checks for midnight every second, independently of the NTP polling interval.

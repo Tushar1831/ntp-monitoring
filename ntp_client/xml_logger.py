@@ -30,11 +30,12 @@ def history_filename(workstation_name, when=None):
 
 
 class XmlLogger:
-    def __init__(self, log_directory, workstation_name=None, rotation="daily", max_entries=None):
+    def __init__(self, log_directory, workstation_name=None, rotation="daily", max_entries=None, event_log=None):
         self.log_directory = log_directory
         self.workstation_name = workstation_name or socket.gethostname()
         self.rotation = 'daily'  # Legacy "none" now uses daily files too.
         self.max_entries = max_entries
+        self.event_log = event_log
         self._lock = threading.Lock()
         os.makedirs(self.log_directory, exist_ok=True)
 
@@ -52,6 +53,11 @@ class XmlLogger:
         # Recheck local date independently of network polls and clock steps.
         # Event.wait also lets shutdown interrupt the wait immediately.
         while not stop.is_set():
+            if self.event_log is not None:
+                try:
+                    self.event_log.ensure_daily_file()
+                except OSError:
+                    logging.getLogger('ntp_monitor').exception('Could not create operational log; retrying')
             try:
                 self.ensure_daily_file()
             except OSError:
@@ -165,6 +171,9 @@ class XmlLogger:
                 sub = ET.SubElement(entry, tag)
                 sub.text = str(value)
 
+            if self.event_log is not None:
+                self.event_log.record(event_type, status, **{k: v for k, v in fields.items() if v is not None})
+
             if self.max_entries:
                 entries = root.findall("Entry")
                 overflow = len(entries) - self.max_entries
@@ -174,12 +183,18 @@ class XmlLogger:
             self._write_atomic(root, path)
             return path
 
-    @staticmethod
-    def _write_atomic(root, path):
+    def _write_atomic(self, root, path):
         rough = ET.tostring(root, encoding="unicode")
         pretty = minidom.parseString(rough).toprettyxml(indent="  ")
         pretty = "\n".join(line for line in pretty.split("\n") if line.strip())
         tmp_path = path + ".tmp"
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            f.write(pretty)
-        os.replace(tmp_path, path)
+        try:
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                f.write(pretty)
+            os.replace(tmp_path, path)
+        except OSError as error:
+            if self.event_log is not None:
+                self.event_log.record('XMLGeneration', 'failure', path=str(path), error=str(error))
+            raise
+        if self.event_log is not None:
+            self.event_log.record('XMLGeneration', 'success', path=str(path))

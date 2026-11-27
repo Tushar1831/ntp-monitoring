@@ -48,4 +48,5 @@ case "$package" in
 esac
 test ! -e /opt/ntp-monitor/ntp-monitor
 test -n "$(find /var/log/ntp-monitor -name '*_package-test.xml' -print -quit)"
+test -n "$(find /var/log/ntp-monitor -name 'NTP_*.log' -print -quit)"
 echo 'Install, startup, crash recovery, reinstall preservation and uninstall verified'

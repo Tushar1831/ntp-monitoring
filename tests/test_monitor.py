@@ -174,6 +174,21 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(self.monitor._maybe_sync_clock(100)["reason"], "disabled")
         self.set_clock.assert_not_called()
 
+    def test_daily_operational_log_covers_checks_adjustments_errors_and_xml(self):
+        import json
+        self.monitor.config['sync_system_clock'] = True
+        self.monitor.check_once()
+        self.query.side_effect = NtpQueryError('offline')
+        self.monitor.check_once()
+        entries = [json.loads(line) for line in self.monitor.event_log.current_path().read_text().splitlines()]
+        events = {e['event'] for e in entries}
+        self.assertTrue({'NTPCheckStarted', 'TimeCheck', 'TimeAdjustment', 'ConnectionLost',
+                         'AllServersUnreachable', 'XMLGeneration'} <= events)
+        adjustment = next(e for e in entries if e['event'] == 'TimeAdjustment')
+        self.assertEqual(adjustment['correction_ms'], 1250)
+        self.assertEqual(adjustment['status'], 'success')
+        self.assertTrue(any(e['event'] == 'XMLGeneration' and e['path'].endswith('ntpstatus.xml') for e in entries))
+
     def test_new_https_snapshot_tracks_measurement_and_outage(self):
         self.result.update(offset_seconds=0.1, t4=1000, monotonic_t4=10)
         with patch('ntp_client.status_endpoint.time.time', return_value=1000), \

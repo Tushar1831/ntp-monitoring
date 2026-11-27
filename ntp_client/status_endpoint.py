@@ -33,9 +33,10 @@ def atomic_write(path, data, mode=0o600):
 
 
 class StatusPublisher:
-    def __init__(self, config, host):
+    def __init__(self, config, host, event_log=None):
         self.config = config
         self.host = host
+        self.event_log = event_log
         self.directory = Path(config.get('status_directory') or Path(config['log_directory']) / '.status')
         self.file_path = Path(config['log_directory']) / 'ntpstatus.xml'
         self.state_path = self.directory / 'last-adjustment.json'
@@ -100,7 +101,14 @@ class StatusPublisher:
             return ET.tostring(root, encoding='utf-8', xml_declaration=True)
 
     def write_file(self):
-        atomic_write(self.file_path, self.render(), mode=0o640)
+        try:
+            atomic_write(self.file_path, self.render(), mode=0o640)
+        except Exception as error:
+            if self.event_log is not None:
+                self.event_log.record('XMLGeneration', 'failure', path=str(self.file_path), error=str(error))
+            raise
+        if self.event_log is not None:
+            self.event_log.record('XMLGeneration', 'success', path=str(self.file_path))
 
 
 def localhost_certificate(directory):

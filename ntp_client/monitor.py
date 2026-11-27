@@ -24,6 +24,7 @@ from . import system_clock
 from .ntp_query import CLOCK_STEP_TOLERANCE, NtpQueryError, NtpResponseError, query_ntp_server
 from .xml_logger import XmlLogger
 from .status_endpoint import StatusPublisher, serve_status
+from .daily_log import DailyLog
 
 logger = logging.getLogger("ntp_monitor")
 
@@ -34,14 +35,16 @@ class NtpMonitor:
             raise ValueError("Complete setup in NTP Client Monitor before starting monitoring")
         self.config = config
         self.workstation_name = config.get("workstation_name") or socket.gethostname()
+        self.event_log = DailyLog(config['log_directory'], socket.gethostname())
         self.xml_logger = XmlLogger(
             log_directory=config["log_directory"],
             workstation_name=self.workstation_name,
             rotation=config.get("log_rotation", "none"),
             max_entries=config.get("max_log_entries_per_file"),
+            event_log=self.event_log,
         )
         self._consecutive_failures = {"primary": 0, "secondary": 0}
-        self.status = StatusPublisher(config, socket.gethostname())
+        self.status = StatusPublisher(config, socket.gethostname(), event_log=self.event_log)
 
     def check_once(self):
         """Publish a fresh snapshot after each completed cycle, including outages."""
@@ -53,7 +56,8 @@ class NtpMonitor:
                 secondary_server=self.config.get('secondary_server'),
                 attempts=attempts, **report,
             )
-        except Exception:
+        except Exception as error:
+            self.event_log.record('MonitorCycle', 'failure', error=str(error))
             self.status.update(None, {})
             raise
         finally:
@@ -69,6 +73,7 @@ class NtpMonitor:
         for role, server in servers:
             if not server:
                 continue
+            self.event_log.record('NTPCheckStarted', 'started', server=server, role=role)
             try:
                 result = query_ntp_server(
                     server,
@@ -176,6 +181,8 @@ class NtpMonitor:
                                    'Local clock changed after measurement; waiting for a fresh sample.')
             corrected_ts = now + offset_seconds
             system_clock.set_system_time_utc(datetime.fromtimestamp(corrected_ts, tz=timezone.utc))
+            self.event_log.record('TimeAdjustment', 'success', correction_ms=offset_seconds * 1000,
+                                  adjusted_to=datetime.fromtimestamp(corrected_ts, timezone.utc).astimezone().isoformat())
             try:
                 self.status.record_adjustment(corrected_ts)
             except OSError:
@@ -183,6 +190,8 @@ class NtpMonitor:
                 logger.exception('Clock adjusted but last-adjustment state could not be saved')
             return outcome("applied", "clock_set", offset_seconds * 1000.0)
         except (system_clock.ClockSyncError, OSError, OverflowError, ValueError) as e:
+            self.event_log.record('TimeAdjustment', 'failure', requested_correction_ms=offset_seconds * 1000,
+                                  error=str(e))
             logger.warning("Clock sync failed: %s", e)
             return outcome("failed", "clock_set_failed", message=str(e))
 

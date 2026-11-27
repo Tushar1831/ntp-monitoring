@@ -18,7 +18,7 @@ Monitor tests exercise real XML output together with fallback and sync decisions
 
 ## Current baseline
 
-All 119 tests pass with no expected failures. Previously recorded configuration,
+All 127 tests pass with no expected failures. Previously recorded configuration,
 response validation, synchronization, retention, recovery, and Windows startup
 regressions are now ordinary passing tests. This is a unit-test baseline, not
 Windows/Linux deployment acceptance.
@@ -27,6 +27,10 @@ Daily-log tests cover midnight file creation without an NTP poll, retention of
 the previous day's file, repeated daylight-saving hours, local UTC offsets,
 timezone-independent status age, retry after a storage error, and worker shutdown.
 Native installed-service midnight acceptance remains a deployment check.
+
+Operational-log tests cover the separate 00:01 rollover, year boundaries,
+restart append behaviour, daylight-saving offsets, concurrent writes, storage
+errors, and records for NTP checks, adjustments, failures and XML generation.
 
 HTTPS tests cover certificate creation/reuse/renewal, hostname-verified TLS,
 endpoint path restrictions, occupied ports, XML fields, Pass/Fail tolerance,
