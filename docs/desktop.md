@@ -12,6 +12,8 @@ in the supplied reference. The background service continues when the window clos
 - Settings for both servers, interval, timeout, minimum correction threshold, maximum correction limit, clock
   adjustment, log directory, retention cap, and host override. Daily rotation at
   local midnight is automatic; history uses `YYYY-MM-DD_<host>.xml`.
+- Local HTTPS status toggle and Pass tolerance. XML & diagnostics shows
+  `https://localhost/ntpstatus.xml` and the public certificate location.
 - Start, Stop, and Check now controls for the installed service.
 
 **Check now restarts the service** to trigger its initial cycle, using its configured

@@ -9,5 +9,8 @@
   "sync_system_clock": false,
   "resync_threshold_seconds": 0.5,
   "max_clock_correction_seconds": 5,
-  "workstation_name": null
+  "workstation_name": null,
+  "status_https_enabled": true,
+  "synchronization_tolerance_seconds": 0.5,
+  "status_directory": null
 }

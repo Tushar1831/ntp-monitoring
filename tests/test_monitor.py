@@ -174,6 +174,32 @@ class MonitorTests(unittest.TestCase):
         self.assertEqual(self.monitor._maybe_sync_clock(100)["reason"], "disabled")
         self.set_clock.assert_not_called()
 
+    def test_new_https_snapshot_tracks_measurement_and_outage(self):
+        self.result.update(offset_seconds=0.1, t4=1000, monotonic_t4=10)
+        with patch('ntp_client.status_endpoint.time.time', return_value=1000), \
+                patch('ntp_client.status_endpoint.time.monotonic', return_value=10):
+            self.monitor.check_once()
+            root = ET.parse(self.monitor.status.file_path).getroot()
+            self.assertEqual(root.tag, 'NTPStatus')
+            self.assertEqual(root.findtext('TimeServerSynchronization'), 'Pass')
+            self.query.side_effect = NtpQueryError('offline')
+            self.monitor.check_once()
+            root = ET.parse(self.monitor.status.file_path).getroot()
+            self.assertEqual(root.findtext('TimeServerSynchronization'), 'Fail')
+            self.assertEqual(root.findtext('CurrentNTPServerTime'), '')
+
+    def test_only_successful_os_adjustment_updates_last_adjusted(self):
+        self.monitor.config['sync_system_clock'] = True
+        self.set_clock.side_effect = ClockSyncError('denied')
+        self.monitor._maybe_sync_clock(1)
+        self.assertIsNone(self.monitor.status.last_adjusted)
+        self.set_clock.side_effect = None
+        self.monitor._maybe_sync_clock(1)
+        recorded = self.monitor.status.last_adjusted
+        self.assertIsNotNone(recorded)
+        self.monitor._maybe_sync_clock(10)  # Blocked by maximum correction.
+        self.assertEqual(self.monitor.status.last_adjusted, recorded)
+
     def test_large_corrections_rejected_and_audited_in_both_directions(self):
         self.monitor.config['sync_system_clock'] = True
         for offset in (-5.01, 5.01):
@@ -287,9 +313,9 @@ class MonitorTests(unittest.TestCase):
         self.monitor.config['sync_system_clock'] = True
         self.query.side_effect = query_ntp_server
         with patch('ntp_client.ntp_query.socket.socket') as factory, \
-                patch('ntp_client.ntp_query.time.monotonic', side_effect=[10, 10.5, 11, 11.5, 11.5]), \
+                patch('ntp_client.ntp_query.time.monotonic', side_effect=[10, 10.5, 11, 11.5, 11.5, 11.5]), \
                 patch('ntp_client.monitor.datetime') as clock, \
-                patch('ntp_client.ntp_query.time.time', side_effect=[1000, 1000.5, 1000, 1000.5]):
+                patch('ntp_client.ntp_query.time.time', side_effect=[1000, 1000.5, 1000, 1000.5, 1001.625]):
             clock.now.return_value = datetime.fromtimestamp(1000.5, timezone.utc)
             clock.fromtimestamp.side_effect = datetime.fromtimestamp
             factory.return_value.getsockname.return_value = ('192.0.2.10', 50000)
@@ -317,7 +343,8 @@ class MonitorTests(unittest.TestCase):
         self.set_clock.assert_not_called()
 
     def test_loop_recovers_from_cycle_exception_and_waits_remaining_interval(self):
-        with patch.object(self.monitor, 'check_once', side_effect=[OSError('share offline'), None]) as check, \
+        with patch('ntp_client.monitor.serve_status'), \
+                patch.object(self.monitor, 'check_once', side_effect=[OSError('share offline'), None]) as check, \
                 patch('ntp_client.monitor.time') as clock:
             clock.monotonic.side_effect = [1000, 1002, 1300, 1301]
             clock.sleep.side_effect = [None, KeyboardInterrupt]

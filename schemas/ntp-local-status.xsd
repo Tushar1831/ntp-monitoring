@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="LocalTime">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="Empty">
+    <xs:restriction base="xs:string"><xs:length value="0"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="ClockTime">
+    <xs:restriction base="xs:string"><xs:pattern value="[0-9]{2}:[0-9]{2}:[0-9]{2}"/></xs:restriction>
+  </xs:simpleType>
+  <xs:element name="NTPStatus">
+    <xs:complexType><xs:sequence>
+      <xs:element name="HostName" type="xs:string"/>
+      <xs:element name="CurrentSystemTime" type="LocalTime"/>
+      <xs:element name="CurrentNTPServerTime">
+        <xs:simpleType><xs:union memberTypes="LocalTime Empty"/></xs:simpleType>
+      </xs:element>
+      <xs:element name="LastTimeAdjusted">
+        <xs:simpleType><xs:union memberTypes="ClockTime Empty"/></xs:simpleType>
+      </xs:element>
+      <xs:element name="TimeServerSynchronization">
+        <xs:simpleType><xs:restriction base="xs:string">
+          <xs:enumeration value="Pass"/><xs:enumeration value="Fail"/>
+        </xs:restriction></xs:simpleType>
+      </xs:element>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+</xs:schema>

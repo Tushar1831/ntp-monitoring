@@ -1,0 +1,2 @@
+# Bundled into standalone installers; source/development installs only.
+cryptography==50.0.2

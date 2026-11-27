@@ -5,8 +5,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-# Run as root only if sync_system_clock is true in config.json (clock_settime needs it).
-# If you only want offset monitoring/logging, change this to an unprivileged user.
+# Clock adjustment needs CAP_SYS_TIME; localhost HTTPS on port 443 also needs
+# CAP_NET_BIND_SERVICE. Disable both before using an unprivileged source service,
+# or explicitly provision the required capabilities and directory permissions.
 User=root
 WorkingDirectory=/opt/ntp-monitor
 ExecStart=/usr/bin/python3 /opt/ntp-monitor/main.py --config /opt/ntp-monitor/config.json

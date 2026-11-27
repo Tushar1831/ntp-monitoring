@@ -36,7 +36,7 @@ class WindowsServiceTests(unittest.TestCase):
                 with open(kwargs['filename'], 'a', encoding='utf-8'):
                     pass
 
-            with patch.object(module.logging, 'basicConfig', side_effect=open_debug_log):
+            with patch.object(module.logging, 'basicConfig', side_effect=open_debug_log), patch.object(module, 'serve_status'):
                 service.SvcDoRun()
             self.assertTrue((logs / 'service_debug.log').is_file())
             # Both entry points must reject the same invalid settings before startup.

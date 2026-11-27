@@ -39,6 +39,12 @@ if ((Get-CimInstance Win32_Service -Filter "Name='NTPClientMonitor'").StartMode 
 for ($i=0; $i -lt 30 -and -not (Test-Path "$data\logs\package-test_ntpstatus.xml"); $i++) { Start-Sleep 1 }
 [xml]$status = Get-Content "$data\logs\package-test_ntpstatus.xml"
 if ($status.NTPClientStatus.SyncReason -ne 'no_usable_server') { throw 'Expected offline test snapshot' }
+$httpsXml = & curl.exe --silent --show-error --fail --max-time 10 --cacert "$data\status\localhost.crt" https://localhost/ntpstatus.xml
+if ($LASTEXITCODE -ne 0) { throw 'HTTPS status or certificate validation failed' }
+[xml]$httpsStatus = $httpsXml -join "`n"
+if ($httpsStatus.NTPStatus.TimeServerSynchronization -ne 'Fail') { throw 'Offline HTTPS status must be Fail' }
+if ($httpsStatus.NTPStatus.HostName -ne $env:COMPUTERNAME) { throw 'HTTPS status has incorrect host name' }
+$certificateBefore = (Get-FileHash "$data\status\localhost.pem").Hash
 $before = (Get-FileHash "$data\config.json").Hash
 $serviceProcess = (Get-CimInstance Win32_Service -Filter "Name='NTPClientMonitor'").ProcessId
 Stop-Process -Id $serviceProcess -Force
@@ -50,6 +56,7 @@ Install-Package
 if ((Get-FileHash "$data\config.json").Hash -ne $before) { throw 'Reinstall overwrote configuration' }
 Assert-Running
 $uninstaller = Join-Path $env:ProgramFiles 'NTP Client Monitor\unins000.exe'
+if ((Get-FileHash "$data\status\localhost.pem").Hash -ne $certificateBefore) { throw 'Reinstall replaced the localhost identity' }
 $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
 if ($process.ExitCode -ne 0) { throw 'Uninstall failed' }
 if (Get-Service NTPClientMonitor -ErrorAction SilentlyContinue) { throw 'Service registration survived uninstall' }

@@ -27,6 +27,9 @@ for attempt in $(seq 1 30); do
     sleep 1
 done
 test -f /var/log/ntp-monitor/package-test_ntpstatus.xml
+curl --silent --show-error --fail --max-time 10 --cacert /var/lib/ntp-monitor/localhost.crt \
+    https://localhost/ntpstatus.xml | grep -q '<TimeServerSynchronization>Fail</TimeServerSynchronization>'
+certificate_before=$(sha256sum /var/lib/ntp-monitor/localhost.pem)
 old_pid=$(systemctl show -p MainPID --value ntp-monitor)
 kill -KILL "$old_pid"
 sleep 15
@@ -38,6 +41,7 @@ before=$(sha256sum /etc/ntp-monitor/config.json)
 install_package
 test "$before" = "$(sha256sum /etc/ntp-monitor/config.json)"
 systemctl is-active ntp-monitor
+test "$certificate_before" = "$(sha256sum /var/lib/ntp-monitor/localhost.pem)"
 case "$package" in
     *.deb) dpkg -r ntp-monitor ;;
     *.rpm) rpm -e ntp-monitor ;;

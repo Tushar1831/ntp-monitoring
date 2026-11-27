@@ -26,7 +26,7 @@ Send only the resulting setup EXE and end-user guide to UAT testers.
 
 Build dependencies require internet access initially. Endpoint installers need
 no Python downloads and can run offline when OS package prerequisites exist.
-The version defaults to 1.1.0; change the package version for each release.
+The version defaults to 1.2.0; change the package version for each release.
 
 Build background: [PyInstaller platform-specific output](https://pyinstaller.org/en/stable/operating-mode.html)
 and [Linux system-library limitations](https://pyinstaller.org/en/stable/usage.html).
@@ -37,7 +37,7 @@ Windows x64 build machine: install Python 3.11 x64 and Inno Setup 6, then:
 python -m pip install -r packaging/requirements-build.txt
 python -B -m unittest discover -s tests -v
 python scripts/build_bundle.py
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.1.0 packaging\windows\installer.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=1.2.0 packaging\windows\installer.iss
 ```
 
 Linux: build the bundle on the Rocky Linux 9 / glibc 2.34 baseline container, then package it on
@@ -50,7 +50,7 @@ docker run --rm --platform linux/amd64 -v "$PWD:/src" -w /src \
     python3.11 -m pip install -r packaging/requirements-build.txt
     python3.11 scripts/build_bundle.py
   '
-python3 scripts/build_linux_packages.py --version 1.1.0
+python3 scripts/build_linux_packages.py --version 1.2.0
 ```
 
 Outputs are in `artifacts/`. The GitHub Actions workflow builds both platforms,
@@ -75,8 +75,8 @@ restarts after 10/30/60 seconds. Configuration and logs live under
 `%ProgramData%\NTPClientMonitor`; local data access is limited to administrators
 and SYSTEM. Edit `config.json` and restart the service to apply changes.
 
-Ubuntu: `sudo apt install --no-install-recommends ./ntp-monitor_1.1.0_amd64.deb`.
-RHEL-compatible 9: `sudo dnf install ./ntp-monitor-1.1.0-1.x86_64.rpm`.
+Ubuntu: `sudo apt install --no-install-recommends ./ntp-monitor_1.2.0_amd64.deb`.
+RHEL-compatible 9: `sudo dnf install ./ntp-monitor-1.2.0-1.x86_64.rpm`.
 The Linux packages install `/opt/ntp-monitor`, preserve editable configuration at
 `/etc/ntp-monitor/config.json`, and write logs under `/var/log/ntp-monitor`.
 They enable/start `ntp-monitor.service` only for completed, valid configuration; a container
@@ -86,6 +86,11 @@ Use `journalctl -u ntp-monitor` for operational diagnostics.
 Default configuration is monitoring-only: **clock changes are disabled**. Change
 NTP sources for your network and explicitly enable `sync_system_clock` if needed.
 Linux runs as root with a restricted capability set including `CAP_SYS_TIME`.
+Version 1.2.0 also permits `CAP_NET_BIND_SERVICE` for local HTTPS on port 443.
+systemd creates `/var/lib/ntp-monitor` with mode 0700 for the localhost certificate
+and last-adjustment state. The service bundles `cryptography` and generates a
+unique self-signed certificate on each machine; no private key ships in the
+installer. State and certificates are retained across reinstall/uninstall.
 The service can write only `/var/log/ntp-monitor` by default. If selecting another
 log path or a mounted share, add that path using a systemd `ReadWritePaths=`
 override and grant filesystem access. Windows shares likewise need service-account
@@ -119,11 +124,11 @@ Run only on disposable test machines. Scripts intentionally install, terminate,
 reinstall and uninstall the service, using loopback and monitoring-only mode:
 
 ```powershell
-scripts\verify_windows.ps1 -Installer C:\downloads\ntp-monitor-1.1.0-windows-x64-setup.exe
+scripts\verify_windows.ps1 -Installer C:\downloads\ntp-monitor-1.2.0-windows-x64-setup.exe
 ```
 
 ```sh
-sudo bash scripts/verify_linux_service.sh ./ntp-monitor_1.1.0_amd64.deb
+sudo bash scripts/verify_linux_service.sh ./ntp-monitor_1.2.0_amd64.deb
 # or the RPM path on a RHEL-compatible VM
 ```
 

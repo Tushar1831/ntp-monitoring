@@ -23,6 +23,7 @@ from datetime import datetime, timezone
 from . import system_clock
 from .ntp_query import CLOCK_STEP_TOLERANCE, NtpQueryError, NtpResponseError, query_ntp_server
 from .xml_logger import XmlLogger
+from .status_endpoint import StatusPublisher, serve_status
 
 logger = logging.getLogger("ntp_monitor")
 
@@ -40,16 +41,23 @@ class NtpMonitor:
             max_entries=config.get("max_log_entries_per_file"),
         )
         self._consecutive_failures = {"primary": 0, "secondary": 0}
+        self.status = StatusPublisher(config, socket.gethostname())
 
     def check_once(self):
         """Publish a fresh snapshot after each completed cycle, including outages."""
         attempts = []
-        report = self._check_once(attempts)
-        self.xml_logger.write_status(
-            primary_server=self.config['primary_server'],
-            secondary_server=self.config.get('secondary_server'),
-            attempts=attempts, **report,
-        )
+        try:
+            report = self._check_once(attempts)
+            self.xml_logger.write_status(
+                primary_server=self.config['primary_server'],
+                secondary_server=self.config.get('secondary_server'),
+                attempts=attempts, **report,
+            )
+        except Exception:
+            self.status.update(None, {})
+            raise
+        finally:
+            self.status.write_file()
 
     def _check_once(self, attempts):
         """Run a single poll cycle against primary, then secondary if needed."""
@@ -103,6 +111,7 @@ class NtpMonitor:
 
             self._consecutive_failures[role] = 0
             sync = self._maybe_sync_clock(result["offset_seconds"], result)
+            self.status.update(result, sync)
             synced = sync["status"] == "applied"
 
             self.xml_logger.log_entry(
@@ -128,6 +137,7 @@ class NtpMonitor:
                         offset_ms=offset_ms, sync=sync)
 
         # Every configured server failed this cycle
+        self.status.update(None, {})
         self.xml_logger.log_entry(
             event_type="AllServersUnreachable",
             status="critical",
@@ -166,6 +176,11 @@ class NtpMonitor:
                                    'Local clock changed after measurement; waiting for a fresh sample.')
             corrected_ts = now + offset_seconds
             system_clock.set_system_time_utc(datetime.fromtimestamp(corrected_ts, tz=timezone.utc))
+            try:
+                self.status.record_adjustment(corrected_ts)
+            except OSError:
+                # The clock was changed even if persistence fails. Do not misreport zero.
+                logger.exception('Clock adjusted but last-adjustment state could not be saved')
             return outcome("applied", "clock_set", offset_seconds * 1000.0)
         except (system_clock.ClockSyncError, OSError, OverflowError, ValueError) as e:
             logger.warning("Clock sync failed: %s", e)
@@ -179,7 +194,7 @@ class NtpMonitor:
             self.config.get("primary_server"), self.config.get("secondary_server"),
             self.config.get("log_directory"),
         )
-        with self.xml_logger.daily_files():
+        with self.xml_logger.daily_files(), serve_status(self.status, self.config.get('status_https_enabled', True)):
             while True:
                 cycle_start = time.monotonic()
                 try:

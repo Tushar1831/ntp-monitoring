@@ -11,6 +11,8 @@ DEFAULTS = {
     'max_log_entries_per_file': 20000, 'sync_system_clock': False,
     'resync_threshold_seconds': 0.5, 'workstation_name': None,
     'max_clock_correction_seconds': 5,
+    'synchronization_tolerance_seconds': 0.5,
+    'status_https_enabled': True, 'status_directory': None,
 }
 KEYS = set(DEFAULTS) | {'primary_server', 'log_directory',
                         'check_interval_minutes', 'check_interval_seconds'}
@@ -82,6 +84,9 @@ def load_config(path):
         raise ValueError('setup_complete: expected true or false')
     if type(config['sync_system_clock']) is not bool:
         raise ValueError('sync_system_clock: expected true or false')
+    if type(config['status_https_enabled']) is not bool:
+        raise ValueError('status_https_enabled: expected true or false')
+    _number('synchronization_tolerance_seconds', config['synchronization_tolerance_seconds'], 0)
     if config['resync_threshold_seconds'] is not None:
         _number('resync_threshold_seconds', config['resync_threshold_seconds'], 0)
     maximum = _number('max_clock_correction_seconds', config['max_clock_correction_seconds'], 0)
@@ -103,4 +108,13 @@ def load_config(path):
     if not os.path.isabs(directory):
         directory = os.path.join(os.path.dirname(os.path.abspath(path)), directory)
     config['log_directory'] = os.path.normpath(directory)
+    state = config['status_directory']
+    config_parent = os.path.dirname(os.path.abspath(path))
+    if state is None:
+        state = '/var/lib/ntp-monitor' if config_parent == '/etc/ntp-monitor' else os.path.join(config_parent, 'status')
+    if not isinstance(state, str) or not state.strip() or any(ord(c) < 32 for c in state):
+        raise ValueError('status_directory: expected a nonempty local directory path')
+    if not os.path.isabs(state):
+        state = os.path.join(config_parent, state)
+    config['status_directory'] = os.path.normpath(state)
     return config

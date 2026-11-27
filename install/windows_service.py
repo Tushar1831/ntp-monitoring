@@ -32,6 +32,7 @@ import win32serviceutil  # noqa: E402
 
 from ntp_client.config import load_config  # noqa: E402
 from ntp_client.monitor import NtpMonitor  # noqa: E402
+from ntp_client.status_endpoint import serve_status  # noqa: E402
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONFIG_PATH = os.path.join(PROJECT_ROOT, "config.json")
@@ -78,18 +79,23 @@ class NtpMonitorService(win32serviceutil.ServiceFramework):
         )
         interval = config.get("check_interval_seconds", 300)
 
-        with monitor.xml_logger.daily_files():
-            while self.running:
-                start = time.monotonic()
-                try:
-                    monitor.check_once()
-                except Exception:
-                    logging.exception("Error during monitor cycle")
-                elapsed = time.monotonic() - start
-                wait_ms = max(0, int((interval - elapsed) * 1000))
-                rc = win32event.WaitForSingleObject(self.stop_event, wait_ms)
-                if rc == win32event.WAIT_OBJECT_0:
-                    break
+        try:
+            with monitor.xml_logger.daily_files(), serve_status(monitor.status, config['status_https_enabled']):
+                while self.running:
+                    start = time.monotonic()
+                    try:
+                        monitor.check_once()
+                    except Exception:
+                        logging.exception("Error during monitor cycle")
+                    elapsed = time.monotonic() - start
+                    wait_ms = max(0, int((interval - elapsed) * 1000))
+                    rc = win32event.WaitForSingleObject(self.stop_event, wait_ms)
+                    if rc == win32event.WAIT_OBJECT_0:
+                        break
+        except Exception as error:
+            logging.exception('NTP service failed, including HTTPS startup')
+            servicemanager.LogErrorMsg(f'NTP monitor service failed: {error}')
+            raise
 
 
 if __name__ == "__main__":

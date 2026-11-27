@@ -1,5 +1,9 @@
 # XML output contract
 
+The additional consumer-facing `NTPStatus` document is described in
+[local HTTPS status](https-status.md), available at `https://localhost/ntpstatus.xml`
+and as `ntpstatus.xml` in the log directory. It does not replace either format below.
+
 The application writes both files in the configured `log_directory` (the supplied
 config uses `./logs`, relative to the config file). This resolves the draft BRD's
 snapshot/history ambiguity by providing both; stakeholder sign-off is still needed.

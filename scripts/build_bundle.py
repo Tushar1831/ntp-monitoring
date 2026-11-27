@@ -12,7 +12,7 @@ def build(name, source, extra=()):
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
                     '--onedir', '--name', name, '--paths', str(ROOT),
                     '--distpath', str(ROOT / 'dist'), '--workpath', str(ROOT / 'build' / name),
-                    '--specpath', str(ROOT / 'build'), *extra, str(ROOT / source)],
+                    '--specpath', str(ROOT / 'build'), '--copy-metadata', 'cryptography', *extra, str(ROOT / source)],
                    cwd=str(ROOT), check=True)
 
 

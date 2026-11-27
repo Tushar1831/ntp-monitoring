@@ -120,6 +120,9 @@ def diagnostics(config_path):
     try:
         config = load_config(path)
         sections.append('Configuration: valid. Setup ' + ('complete' if config['setup_complete'] else 'pending'))
+        sections.append('Local HTTPS: https://localhost/ntpstatus.xml (' +
+                        ('enabled' if config['status_https_enabled'] else 'disabled') + ')\n' +
+                        'Public certificate: ' + str(Path(config['status_directory']) / 'localhost.crt'))
     except (OSError, ValueError) as error:
         config = None
         sections.append('Settings need attention: ' + str(error))

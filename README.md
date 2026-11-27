@@ -24,9 +24,24 @@ and bundled standalone installers for **Windows and Linux**. It behaves like a P
   fail in the same cycle, an `AllServersUnreachable` (critical) entry is
   written.
 
-No third-party packages are required for the core monitor (it implements
-the NTP wire protocol itself with `socket`/`struct`), so it runs on a bare
-Python install with nothing to `pip install`.
+The NTP protocol uses Python's standard library. Local HTTPS uses `cryptography`
+to create a self-signed localhost certificate. Standalone installers bundle this
+dependency; source users install `python -m pip install -r requirements.txt`
+(Python 3.11 is the installer build baseline).
+
+## Local HTTPS XML status
+
+Version 1.2.0 adds **https://localhost/ntpstatus.xml**, served by the background
+service on loopback port 443. It reports hostname, local system time, estimated
+current NTP server time, the clock time of the last successful adjustment
+(`HH:MM:SS`), and synchronization Pass/Fail. Pass requires a fresh measurement
+within tolerance; an OS clock-setting success alone is not proof of accuracy.
+The file is also written as `ntpstatus.xml` in the log directory.
+
+A self-signed certificate is generated automatically. Browsers warn until that
+certificate is explicitly trusted; the app does not change system trust stores.
+See [HTTPS status and certificate setup](docs/https-status.md) for the exact XML,
+freshness rules, certificate locations, and port-conflict troubleshooting.
 
 ## Standalone installers and platform targets
 
@@ -91,6 +106,9 @@ ntp_monitor/
 | `sync_system_clock` | `true` to actually set the local clock; `false` to just monitor/log |
 | `resync_threshold_seconds` | Nonnegative finite threshold (default `0.5`); `null` disables the threshold |
 | `max_clock_correction_seconds` | Positive finite maximum automatic correction in either direction (default `5`); larger offsets are logged as failures without changing the clock |
+| `synchronization_tolerance_seconds` | Nonnegative finite offset tolerance for HTTPS Pass (default `0.5` seconds); separate from correction thresholds |
+| `status_https_enabled` | Enable local-only HTTPS on port 443 (default `true`); disabling it retains disk status output |
+| `status_directory` | Local private state/certificate directory; `null` selects the platform default described in the HTTPS guide |
 | `workstation_name` | Override for the hostname used in the log filename; `null` = auto-detect |
 
 See [pilot synchronisation safeguards](docs/pilot-safeguards.md) for correction
@@ -222,15 +240,17 @@ sudo systemctl status ntp-monitor.service
 journalctl -u ntp-monitor.service -f
 ```
 
-If you only want offset **monitoring** (not clock disciplining), edit the
-`User=` line in the unit file to an unprivileged user — root is only needed
-for `clock_settime`.
+For unprivileged source deployments, disable clock adjustment and local HTTPS,
+or arrange the specific capabilities required for clock setting and binding port
+443. Also grant access to the configured log and private state directories.
+The packaged service already declares the required Linux capabilities.
 
 ## Tests
 
-Run `python3 -B -m unittest discover -s tests -v` from the project root
-(use `python` on Windows). Tests require only the standard library and do not
-change the system clock or contact external servers. See
+Install `requirements.txt`, then run `python3 -B -m unittest discover -s tests -v`
+from the project root (use `python` on Windows). HTTPS tests use temporary local
+ports and generated certificates; tests do not change the system clock or contact
+external servers. See
 [testing documentation](docs/testing.md) for coverage, a strict
 failure-reporting command, and remaining platform acceptance tests.
 

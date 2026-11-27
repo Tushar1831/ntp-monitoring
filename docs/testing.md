@@ -1,21 +1,24 @@
 # Testing
 
-Run from the project root using Python's built-in unittest runner. No pip
-packages, administrator rights, NTP connectivity, or pywin32 are needed:
+Run from the project root using Python's built-in unittest runner. Install the
+certificate-generation dependency first. No administrator rights, external NTP
+connectivity, or pywin32 are needed. Local socket access is required for TLS tests:
 
 ```sh
+python3 -m pip install -r requirements.txt
 python3 -B -m unittest discover -s tests -v
 ```
 
 On Windows, use `python` instead of `python3`.
 
-The suite uses temporary directories, simulated sockets, and mocked clock-setting
-calls. It never sets the host clock, contacts an NTP server, or installs a service.
+The suite uses temporary directories, simulated NTP sockets, real HTTPS sockets
+on temporary loopback ports, and mocked clock-setting calls. It never sets the
+host clock, contacts an external NTP server, or installs a service.
 Monitor tests exercise real XML output together with fallback and sync decisions.
 
 ## Current baseline
 
-All 103 tests pass with no expected failures. Previously recorded configuration,
+All 119 tests pass with no expected failures. Previously recorded configuration,
 response validation, synchronization, retention, recovery, and Windows startup
 regressions are now ordinary passing tests. This is a unit-test baseline, not
 Windows/Linux deployment acceptance.
@@ -24,6 +27,11 @@ Daily-log tests cover midnight file creation without an NTP poll, retention of
 the previous day's file, repeated daylight-saving hours, local UTC offsets,
 timezone-independent status age, retry after a storage error, and worker shutdown.
 Native installed-service midnight acceptance remains a deployment check.
+
+HTTPS tests cover certificate creation/reuse/renewal, hostname-verified TLS,
+endpoint path restrictions, occupied ports, XML fields, Pass/Fail tolerance,
+staleness, shutdown, and persistent last-adjustment clock time. Installer
+acceptance scripts also fetch HTTPS status with explicit certificate validation.
 
 Pilot regression coverage includes forward/backward local clock steps during a
 query, clock changes before correction, impossible server processing durations,

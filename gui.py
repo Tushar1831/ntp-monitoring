@@ -172,6 +172,9 @@ class MonitorWindow:
             self.banner.set(text)
         self.output.set('Configuration: ' + str(self.path) + '\n\nXML directory: ' + self.config['log_directory'] +
                         '\nCurrent status: <host>_ntpstatus.xml\nHistory: YYYY-MM-DD_<host>.xml' +
+                        '\nLocal HTTPS: https://localhost/ntpstatus.xml' +
+                        (' (enabled)' if self.config['status_https_enabled'] else ' (disabled)') +
+                        '\nCertificate: ' + str(Path(self.config['status_directory']) / 'localhost.crt') +
                         '\nRotation: ' + self.config['log_rotation'] + '\nEntry limit: ' + str(self.config['max_log_entries_per_file']) +
                         '\n\nOperational logs: Windows service_debug.log in the log directory; Linux journalctl -u ntp-monitor.')
 
@@ -223,6 +226,7 @@ class MonitorWindow:
                   ('check_interval_minutes', 'Interval (1–15 minutes)'), ('timeout_seconds', 'Timeout (seconds)'),
                   ('resync_threshold_seconds', 'Correction threshold (seconds; blank = none)'),
                   ('max_clock_correction_seconds', 'Maximum automatic correction (seconds)'),
+                  ('synchronization_tolerance_seconds', 'Pass tolerance (seconds)'),
                   ('log_directory', 'XML / log directory'),
                   ('max_log_entries_per_file', 'History entry limit (blank = unlimited)'),
                   ('workstation_name', 'Host override (blank = automatic)')]
@@ -245,7 +249,8 @@ class MonitorWindow:
                 ttk.Button(body, text='Browse…', command=lambda: self.choose_directory(dialog, variables['log_directory'])).grid(row=row, column=2, padx=6)
         sync = tk.BooleanVar(value=raw.get('sync_system_clock') is True)
         ttk.Checkbutton(body, text='Adjust system clock (requires service privileges)', variable=sync).grid(row=len(fields), columnspan=2, sticky='w', pady=8)
-        ttk.Label(body, text='Clock adjustment is optional. Corrections above the maximum are blocked and logged.').grid(row=len(fields) + 1, columnspan=2, sticky='w')
+        https = tk.BooleanVar(value=raw.get('status_https_enabled') is True)
+        ttk.Checkbutton(body, text='Local HTTPS status (port 443; self-signed certificate)', variable=https).grid(row=len(fields) + 1, columnspan=2, sticky='w')
 
         def save():
             try:
@@ -258,13 +263,14 @@ class MonitorWindow:
                         if number is not None and not number.is_integer():
                             raise ValueError(key + ': enter a whole number')
                         value = int(number) if number is not None else None
-                    elif key in ('timeout_seconds', 'resync_threshold_seconds', 'max_clock_correction_seconds'):
+                    elif key in ('timeout_seconds', 'resync_threshold_seconds', 'max_clock_correction_seconds', 'synchronization_tolerance_seconds'):
                         value = float(value) if value else None
                     elif key in ('secondary_server', 'workstation_name') and not value:
                         value = None
                     values[key] = value
                 values['log_rotation'] = 'daily'
                 values['sync_system_clock'] = sync.get()
+                values['status_https_enabled'] = https.get()
                 values['setup_complete'] = True
                 save_config(self.path, values)
             except (OSError, ValueError, OverflowError) as error:

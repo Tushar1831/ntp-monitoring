@@ -27,7 +27,7 @@ try {
     Check-Exit 'Bundling application'
     & $compiler packaging\windows\installer.iss
     Check-Exit 'Compiling installer'
-    Write-Host 'Ready: artifacts\ntp-monitor-1.1.0-windows-x64-setup.exe'
+    Write-Host 'Ready: artifacts\ntp-monitor-1.2.0-windows-x64-setup.exe'
     Invoke-Item (Resolve-Path artifacts)
 } catch {
     Write-Host $_ -ForegroundColor Red

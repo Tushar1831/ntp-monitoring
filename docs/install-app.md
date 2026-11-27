@@ -6,7 +6,7 @@ your IT team; the repository ZIP is source code, not the installer.
 
 ## Windows
 
-1. Download `ntp-monitor-1.1.0-windows-x64-setup.exe` from the release supplied by IT.
+1. Download `ntp-monitor-1.2.0-windows-x64-setup.exe` from the release supplied by IT.
 2. Double-click it and approve the Windows administrator prompt.
 3. Follow the installation wizard. Leave **Open NTP Client Monitor to finish setup** selected.
 4. In the welcome window, review the primary and fallback time servers and interval.
@@ -16,6 +16,18 @@ your IT team; the repository ZIP is source code, not the installer.
 7. You may close the window. Monitoring continues in the background and starts at boot.
 
 Reopen the application from the Start menu to change settings or view status.
+
+## Local HTTPS status
+
+With the service running, open **https://localhost/ntpstatus.xml** on that machine.
+The app creates a self-signed certificate automatically; a browser trust warning
+is expected unless your administrator trusts its public `localhost.crt` certificate.
+The **XML & diagnostics** tab shows the certificate location. No separate web
+server is needed. The endpoint is local-only and requires port 443 to be free.
+
+Settings include **Local HTTPS status** (on by default) and **Pass tolerance**
+(0.5 seconds by default). See [HTTPS status](https-status.md) for the fields,
+certificate trust, and stale/failure behaviour.
 
 ## Logging and clock correction
 
